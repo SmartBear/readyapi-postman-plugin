@@ -107,7 +107,7 @@ public class SoapServiceCreator {
         if (operation != null) {
             logger.info("Creating [ {} ] wsdl request", request.getName());
             wsdlRequest = operation.addNewRequest(request.getName());
-            wsdlRequest.setRequestContent(request.getBody());
+            wsdlRequest.setRequestContent(VariableUtils.convertVariables(request.getBody(), project));
 
             wsdlRequest.setDescription("Imported from Postman collection, original directory: [" + request.getDirectoryPath() + "]");
             addHttpHeaders(wsdlRequest, request.getHeaders(), project);

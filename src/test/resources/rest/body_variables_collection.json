@@ -1,0 +1,40 @@
+{
+	"info": {
+		"_postman_id": "7c1f4a0e-3b52-4c52-9a1a-5f7a2d0e9b11",
+		"name": "Body variables",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "POST raw body with variable",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"id\": {{petId}},\n  \"name\": \"{{petName}}\"\n}"
+				},
+				"url": "http://localhost:1234/pet"
+			},
+			"response": []
+		},
+		{
+			"name": "POST raw body without variables",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"id\": 1\n}"
+				},
+				"url": "http://localhost:1234/plain"
+			},
+			"response": []
+		}
+	]
+}

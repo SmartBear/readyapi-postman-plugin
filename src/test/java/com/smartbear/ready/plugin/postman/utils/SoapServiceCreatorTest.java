@@ -36,6 +36,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
@@ -46,7 +47,7 @@ class SoapServiceCreatorTest {
     private SoapServiceCreator creator;
 
     @BeforeAll
-    public static void wireMockInit() throws URISyntaxException, IOException {
+     static void wireMockInit() throws URISyntaxException, IOException {
         initServiceMock("soap/public_soap_apis/number_conversion.asmx", "/webservicesserver/NumberConversion.asmx?WSDL");
         initServiceMock("soap/continents/continents.asmx", "/soap/continents.asmx?WSDL");
         initServiceMock("soap/public_soap_apis/calculator.asmx", "/calculator.asmx?WSDL");
@@ -58,13 +59,13 @@ class SoapServiceCreatorTest {
     }
 
     @AfterAll
-    public static void shutdownWiremock() {
+     static void shutdownWiremock() {
         WIREMOCK.stop();
     }
 
 
     @BeforeEach
-    public void setUp() throws XmlException, IOException, SoapUIException {
+     void setUp() throws XmlException, IOException, SoapUIException {
         project = new WsdlProjectFactory().createNew();
         creator = new SoapServiceCreator(project);
     }
@@ -89,7 +90,7 @@ class SoapServiceCreatorTest {
     void testAddingInterfaceWithOneRequestSoap11() throws Exception {
         // given
         URL collectionUrl = SoapServiceCreatorTest.class.getResource("/soap/continents/continents_collection_11_v20.json");
-        Request request = getRequests(collectionUrl).get(0);
+        Request request = getRequests(collectionUrl).getFirst();
         String continentsBody = IOUtils.toString(
                 SoapServiceCreatorTest.class.getResource("/soap/continents/continents_body_11.xml"), StandardCharsets.UTF_8);
 
@@ -102,7 +103,23 @@ class SoapServiceCreatorTest {
     }
 
     @Test
-    void testMultipleInterfaces() throws Exception {
+    void variablesInSoapBodyAreConvertedToPropertyExpansions() throws Exception {
+        // given
+        URL collectionUrl = SoapServiceCreatorTest.class.getResource("/soap/continents/continents_collection_11_variables_v20.json");
+        Request request = getRequests(collectionUrl).getFirst();
+
+        // when
+        creator.addSoapRequest(request);
+
+        // then
+        WsdlRequest created = new TestDataHolder(SoapVersion.Soap11).request;
+        assertTrue(created.getRequestContent()
+                .contains("<web:ListOfContinentsByName>${#Project#continent}</web:ListOfContinentsByName>"));
+        assertTrue(project.hasProperty("continent"));
+    }
+
+    @Test
+    void testMultipleInterfaces()throws Exception {
         // given
         URL collectionUrl = SoapServiceCreatorTest.class.getResource("/soap/public_soap_apis/soap_apis_collection.json");
         List<Request> requests = getRequests(collectionUrl);
