@@ -63,7 +63,6 @@ class SoapServiceCreatorTest {
         WIREMOCK.stop();
     }
 
-
     @BeforeEach
      void setUp() throws XmlException, IOException, SoapUIException {
         project = new WsdlProjectFactory().createNew();
@@ -74,7 +73,7 @@ class SoapServiceCreatorTest {
     void testAddingInterfaceWithOneRequestSoap12() throws Exception {
         // given
         URL collectionUrl = SoapServiceCreatorTest.class.getResource("/soap/continents/continents_collection_12_v20.json");
-        Request request = getRequests(collectionUrl).get(0);
+        Request request = getRequests(collectionUrl).getFirst();
         String continentsBody = IOUtils.toString(
                 SoapServiceCreatorTest.class.getResource("/soap/continents/continents_body_12.xml"), StandardCharsets.UTF_8);
 
@@ -119,7 +118,7 @@ class SoapServiceCreatorTest {
     }
 
     @Test
-    void testMultipleInterfaces()throws Exception {
+    void testMultipleInterfaces() throws Exception {
         // given
         URL collectionUrl = SoapServiceCreatorTest.class.getResource("/soap/public_soap_apis/soap_apis_collection.json");
         List<Request> requests = getRequests(collectionUrl);
