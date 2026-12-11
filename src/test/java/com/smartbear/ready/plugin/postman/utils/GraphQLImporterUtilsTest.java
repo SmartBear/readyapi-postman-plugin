@@ -1,6 +1,7 @@
 package com.smartbear.ready.plugin.postman.utils;
 
 import com.eviware.soapui.impl.graphql.GraphQLOperationGroup;
+import com.eviware.soapui.impl.graphql.GraphQLRequest;
 import com.eviware.soapui.impl.graphql.GraphQLService;
 import com.eviware.soapui.impl.wsdl.WsdlProject;
 import com.eviware.soapui.impl.wsdl.WsdlProjectFactory;
@@ -25,7 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-public class GraphQLImporterUtilsTest {
+class GraphQLImporterUtilsTest {
+
     private static final String GRAPHQL_COLLECTION_WITH_ONE_INTERFACE = "/graphql/GraphQL_Collection.postman_collection_v2.0";
     private static final String GRAPHQL_COLLECTION_WITH_TWO_INTERFACES = "/graphql/GraphQL_Collection_2_interfaces.postman_collection_v2.1";
     private final List<String> customerMutationNames = Arrays.asList("addCustomer", "editCustomer");
@@ -35,15 +37,15 @@ public class GraphQLImporterUtilsTest {
     private GraphQLImporterUtils graphQLImporter;
 
     @BeforeEach
-    public void setUp() throws Exception {
+    void setUp() throws Exception {
         project = new WsdlProjectFactory().createNew();
         graphQLImporter = new GraphQLImporterUtils();
     }
 
     @Test
-    public void importCollectionWithOneInterface() throws Exception {
+    void importCollectionWithOneInterface() throws Exception {
         importPostmanCollectionIntoProject(GRAPHQL_COLLECTION_WITH_ONE_INTERFACE);
-        GraphQLService service = (GraphQLService) project.getInterfaceList().get(0);
+        GraphQLService service = (GraphQLService) project.getInterfaceList().getFirst();
 
         assertNotNull(service, "Service is created");
         assertEquals(1, project.getInterfaceCount(), "Project contains one interface");
@@ -52,6 +54,29 @@ public class GraphQLImporterUtilsTest {
         assertEquals(2, service.getQueriesGroup().getOperationCount(), "Service contains 2 queries");
 
         validateCustomersServiceOperationNames(service);
+    }
+
+    @Test
+    void variablesAreConvertedToPropertyExpansions() throws Exception {
+        importPostmanCollectionIntoProject("/graphql/GraphQL_Collection_variables.postman_collection_v2.0");
+        GraphQLService service = (GraphQLService) project.getInterfaceList().getFirst();
+        GraphQLRequest request = (GraphQLRequest) service.getQueriesGroup().getOperationByName("customer").getRequestAt(0);
+
+        assertTrue(request.getQuery().contains("customer (id: ${#Project#customerId})"),
+                "Variable in query is converted");
+        assertTrue(request.getVariables().contains("${#Project#customerId}"),
+                "Variable in graphQL variables is converted");
+        assertTrue(request.getVariables().contains("${#Project#customerName}"),
+                "Second variable in graphQL variables is converted");
+        assertTrue(project.hasProperty("customerId"), "Project property customerId is created");
+        assertTrue(project.hasProperty("customerName"), "Project property customerName is created");
+    }
+
+    @Test
+    void queriesWithoutVariablesAreLeftUnchanged() throws Exception {
+        importPostmanCollectionIntoProject(GRAPHQL_COLLECTION_WITH_ONE_INTERFACE);
+
+        assertEquals(0, project.getPropertyCount(), "No project properties are created");
     }
 
     private void serviceContainsTwoOperationGroups(GraphQLService service) {
@@ -66,18 +91,18 @@ public class GraphQLImporterUtilsTest {
     }
 
     @Test
-    public void importCollectionWithTwoInterfaces() throws Exception {
+    void importCollectionWithTwoInterfaces() throws Exception {
         importPostmanCollectionIntoProject(GRAPHQL_COLLECTION_WITH_TWO_INTERFACES);
         List<GraphQLService> services = project.getInterfaceList()
                 .stream()
                 .map(GraphQLService.class::cast)
-                .collect(Collectors.toList());
+                .toList();
 
         assertEquals(2, project.getInterfaceCount(), "Project contains 2 interfaces");
 
-        assertEquals(2, services.get(0).getMutationsGroup().getOperationCount(),
+        assertEquals(2, services.getFirst().getMutationsGroup().getOperationCount(),
                 "First service contains 2 mutations");
-        assertEquals(2, services.get(0).getQueriesGroup().getOperationCount(),
+        assertEquals(2, services.getFirst().getQueriesGroup().getOperationCount(),
                 "First service contains 2 queries");
         serviceContainsTwoOperationGroups(services.get(0));
 
@@ -87,7 +112,7 @@ public class GraphQLImporterUtilsTest {
                 "Second service has no mutations");
         serviceContainsTwoOperationGroups(services.get(1));
 
-        validateCustomersServiceOperationNames(services.get(0));
+        validateCustomersServiceOperationNames(services.getFirst());
         validateOperationNames(countriesQueryNames, services.get(1).getQueriesGroup());
     }
 

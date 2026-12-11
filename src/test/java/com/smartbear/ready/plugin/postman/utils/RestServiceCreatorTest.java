@@ -32,7 +32,7 @@ class RestServiceCreatorTest {
     private PostmanCollection collection;
 
     @BeforeEach
-    public void setUp() throws Exception {
+     void setUp() throws Exception {
         project = new WsdlProjectFactory().createNew();
         creator = spy(new RestServiceCreator(project));
         collection = getCollectionFromFile(RestServiceCreatorTest.class.getResource("/rest/multipart_collection.json"));
@@ -49,7 +49,7 @@ class RestServiceCreatorTest {
 
         // then
         RestService service = (RestService) project.getInterfaceAt(0);
-        RestRequest request = service.getResourceList().get(0).getRestMethodAt(0).getRequestAt(0);
+        RestRequest request = service.getResourceList().getFirst().getRestMethodAt(0).getRequestAt(0);
 
         Map<String, String> params = new ImmutableMap.Builder<String, String>()
                 .put("pl", "'a'")
@@ -81,10 +81,50 @@ class RestServiceCreatorTest {
 
         // then
         RestService service = (RestService) project.getInterfaceByName("http://localhost:1234");
-        RestRequest request = service.getResourceList().get(0).getRestMethodAt(0).getRequestAt(0);
+        RestRequest request = service.getResourceList().getFirst().getRestMethodAt(0).getRequestAt(0);
 
         assertThat(request.getPropertyCount(), is(params.size()));
         params.forEach((name, value) -> assertThat(request.getPropertyValue(name), equalTo(value)));
+    }
+
+    @Test
+    void variablesInRawBodyAreConvertedToPropertyExpansions() throws Exception {
+        // given
+        PostmanCollection bodyCollection =
+                getCollectionFromFile(RestServiceCreatorTest.class.getResource("/rest/body_variables_collection.json"));
+
+        // when
+        bodyCollection.getRequests().forEach(creator::addRestRequest);
+
+        // then
+        RestRequest request = getRequestByPath("/pet");
+        assertThat(request.getRequestContent(),
+                equalTo("{\n  \"id\": ${#Project#petId},\n  \"name\": \"${#Project#petName}\"\n}"));
+        assertThat(project.hasProperty("petId"), is(true));
+        assertThat(project.hasProperty("petName"), is(true));
+    }
+
+    @Test
+    void rawBodyWithoutVariablesIsNotChanged() throws Exception {
+        // given
+        PostmanCollection bodyCollection =
+                getCollectionFromFile(RestServiceCreatorTest.class.getResource("/rest/body_variables_collection.json"));
+
+        // when
+        bodyCollection.getRequests().forEach(creator::addRestRequest);
+
+        // then
+        assertThat(getRequestByPath("/plain").getRequestContent(), equalTo("{\n  \"id\": 1\n}"));
+    }
+
+    private RestRequest getRequestByPath(String path) {
+        RestService service = (RestService) project.getInterfaceByName("http://localhost:1234");
+        return service.getResourceList().stream()
+                .filter(resource -> path.equals(resource.getPath()))
+                .findFirst()
+                .orElseThrow()
+                .getRestMethodAt(0)
+                .getRequestAt(0);
     }
 
     private PostmanCollection getCollectionFromFile(URL collectionUrl) throws Exception {

@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class RestServiceCreator extends RestServiceBuilder {
+
     private static final Logger logger = LoggerFactory.getLogger(RestServiceCreator.class);
     private final WsdlProject project;
     private String uri;
@@ -190,7 +191,7 @@ public class RestServiceCreator extends RestServiceBuilder {
             restRequest.setMediaType(MediaType.MULTIPART_FORM_DATA);
             restRequest.setPostQueryString(true);
         } else {
-            restRequest.setRequestContent(rawModeData);
+            restRequest.setRequestContent(VariableUtils.convertVariables(rawModeData, project));
         }
     }
 

@@ -33,11 +33,11 @@ public class GraphQLImporterUtils {
                 graphQLRequest.setName(request.getName());
             }
             if (StringUtils.hasContent(request.getBody())) {
-                graphQLRequest.setRequestContent(request.getBody());
+                graphQLRequest.setRequestContent(VariableUtils.convertVariables(request.getBody(), project));
             }
             graphQLRequest.setEndpoint(VariableUtils.convertVariables(request.getUrl(), project));
-            graphQLRequest.setQuery(request.getGraphQlQuery());
-            graphQLRequest.setVariables(request.getGraphQlVariables());
+            graphQLRequest.setQuery(VariableUtils.convertVariables(request.getGraphQlQuery(), project));
+            graphQLRequest.setVariables(VariableUtils.convertVariables(request.getGraphQlVariables(), project));
         }
         return graphQLRequest;
     }
